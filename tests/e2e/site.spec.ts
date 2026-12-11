@@ -3,7 +3,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { existsSync, readFileSync } from 'node:fs';
 
 const EMAIL = ['tjmeltesen', 'gmail.com'].join('@');
-const slugs = ['agentic-rag-knowledge-graph', 'refl3ct', 'ae2mes', 'smart-mirror', 'smart-mirror-app', 'piaq'];
+const projects = JSON.parse(readFileSync('src/data/projects.json', 'utf8')) as { slug: string; title: string }[];
+const slugs = projects.map(({ slug }) => slug);
 const routes = ['/', ...slugs.map((s) => `/projects/${s}/`), '/does-not-exist'];
 
 test.describe('sections', () => {
@@ -27,10 +28,11 @@ test.describe('sections', () => {
     expect(ends).toEqual(['2026-08', '2025-08', '2023-08']);
   });
 
-  test('SRS-006 projects show 6 cards with title, summary and tags', async ({ page }) => {
+  test('SRS-006 projects show a card per data entry with title, summary and tags', async ({ page }) => {
     await page.goto('/');
     const cards = page.getByTestId('project-card');
-    await expect(cards).toHaveCount(6);
+    await expect(cards).toHaveCount(projects.length);
+    await expect(cards.locator('h3')).toHaveText(projects.map(({ title }) => title));
     for (const c of await cards.all()) {
       await expect(c.locator('h3')).not.toBeEmpty();
       expect(await c.locator('.chips li').count()).toBeGreaterThan(0);
@@ -81,6 +83,8 @@ test.describe('email reveal', () => {
 
     test('SRS-024 SRS-015 AC-1 with JS disabled, every revealed element starts visible before any scrolling', async ({ page }) => {
       await page.goto('/');
+      await expect(page.locator('[data-hero-loop]')).not.toHaveAttribute('data-playing');
+      await expect(page.locator('[data-loop-toggle]')).toBeHidden();
       const bad = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-reveal]')]
         .filter((e) => getComputedStyle(e).opacity !== '1' || e.getAnimations().length > 0)
         .map((e) => e.className));
@@ -148,6 +152,35 @@ test('URS-013 no horizontal scroll from 360px to 2560px', async ({ page }) => {
 });
 
 test.describe('motion', () => {
+  test('SRS-014 hero loop pauses, resumes, and stops offscreen without moving the heading', async ({ page }) => {
+    await page.goto('/');
+    const loop = page.locator('[data-hero-loop]');
+    await expect(loop).toHaveAttribute('data-playing', '');
+    const heading = page.locator('#hero-title');
+    const before = await heading.boundingBox();
+    await page.getByRole('button', { name: 'Pause animation' }).press('Space');
+    await expect(loop).not.toHaveAttribute('data-playing');
+    const play = page.getByRole('button', { name: 'Play animation' });
+    await expect(play).toBeFocused();
+    await play.press('Enter');
+    await expect(loop).toHaveAttribute('data-playing', '');
+    expect(await heading.boundingBox()).toEqual(before);
+    await page.locator('#contact').scrollIntoViewIfNeeded();
+    await expect(loop).not.toHaveAttribute('data-playing');
+  });
+
+  test('SRS-012 project preview uses native disclosure and leaves the case study link available', async ({ page }) => {
+    await page.goto('/');
+    const card = page.locator('#project-ae2mes');
+    const preview = card.getByText('Preview flow', { exact: false });
+    await preview.press('Enter');
+    await expect(preview).toBeFocused();
+    await expect(card.getByText('A state machine schedules work and manages shared resources.')).toBeVisible();
+    await preview.press('Space');
+    await expect(card.getByText('A state machine schedules work and manages shared resources.')).toBeHidden();
+    await expect(card.locator('a')).toHaveAttribute('href', '/projects/ae2mes/');
+  });
+
   test('SRS-014 reveals are declarative data-reveal attributes driven by the motion module', async ({ page }) => {
     await page.goto('/');
     expect(await page.locator('[data-reveal]').count()).toBeGreaterThan(15);
@@ -159,6 +192,10 @@ test.describe('motion', () => {
     test('SRS-015 AC-1 with reduce, every revealed element starts fully visible with no animation', async ({ page }) => {
       for (const r of ['/', '/projects/refl3ct/']) {
         await page.goto(r);
+        if (r === '/') {
+          await expect(page.locator('[data-hero-loop]')).not.toHaveAttribute('data-playing');
+          await expect(page.locator('[data-loop-toggle]')).toBeHidden();
+        }
         const bad = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-reveal]')]
           .filter((e) => getComputedStyle(e).opacity !== '1' || e.getAnimations().length > 0 || e.classList.contains('is-pending'))
           .map((e) => e.className));

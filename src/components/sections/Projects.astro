@@ -1,5 +1,6 @@
 ---
 import Icon from '../Icon.astro';
+import ProjectPreview from '../ProjectPreview.astro';
 import { projects } from '../../lib/content';
 ---
   <section id="projects" class="section" aria-labelledby="projects-title">
@@ -9,8 +10,8 @@ import { projects } from '../../lib/content';
       <ul class="project-grid">
         {projects.map((p, i) => (
           <li class={`project-card accent-${p.accent}`} id={`project-${p.slug}`} data-reveal data-delay={i % 3} data-testid="project-card">
+            <ProjectPreview project={p} />
             <a class="project-link" href={`/projects/${p.slug}/`}>
-              <span class="project-orb" aria-hidden="true"></span>
               <p class="muted small">{p.kicker}</p>
               <h3>{p.title}</h3>
               <p>{p.summary}</p>

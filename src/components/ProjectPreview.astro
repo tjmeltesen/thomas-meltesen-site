@@ -1,0 +1,33 @@
+---
+import type { Project } from '../lib/schemas';
+
+interface Props { project: Project; detail?: boolean }
+const { project, detail = false } = Astro.props;
+const { diagram, preview, title } = project;
+---
+{(diagram || preview) && (
+  <figure class="project-preview" data-project-preview>
+    {!preview && diagram && <figcaption class="preview-caption">Concept diagram</figcaption>}
+    {preview?.poster && <img class="preview-poster" src={preview.poster} alt="" loading="lazy" decoding="async" />}
+    {diagram && !preview?.poster && (
+      <ol class="preview-diagram" aria-label={`${title} concept flow`}>
+        {diagram.map((stage) => <li>{stage.label}</li>)}
+      </ol>
+    )}
+    {preview && (
+      <details class="preview-disclosure">
+        <summary>Preview video<span class="sr-only"> for {title}</span></summary>
+        <video data-src={preview.video} poster={preview.poster} controls playsinline muted preload="none" aria-label={`${title} video`} hidden></video>
+        <noscript><a href={preview.video}>Open video for {title}</a></noscript>
+      </details>
+    )}
+    {!preview && diagram && !detail && (
+      <details class="preview-disclosure">
+        <summary>Preview flow<span class="sr-only"> for {title}</span></summary>
+        <dl class="preview-steps">
+          {diagram.map((stage) => <div><dt>{stage.label}</dt><dd>{stage.description}</dd></div>)}
+        </dl>
+      </details>
+    )}
+  </figure>
+)}

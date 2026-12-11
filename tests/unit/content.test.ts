@@ -10,6 +10,10 @@ describe('content model', () => {
   test('SRS-001 schema violations are rejected (build fails)', () => {
     expect(() => experienceSchema.parse(badExperience)).toThrow();
     expect(() => projectsSchema.parse([])).toThrow();
+    expect(() => projectsSchema.parse([...content.projects, content.projects[0]])).toThrow(/unique/);
+    const [project] = content.projects;
+    expect(() => projectsSchema.parse([{ ...project, preview: { video: '//example.org/clip.mp4' } }])).toThrow();
+    expect(() => projectsSchema.parse([{ ...project, preview: { video: '/media/clip.gif' } }])).toThrow();
   });
 
   test('SRS-001 all seven content files exist and validate', () => {
@@ -39,10 +43,12 @@ describe('content model', () => {
     expect(content.experience[0]!.role).toBe('Module Engineering Graduate Intern');
   });
 
-  test('SRS-006 six projects, unique slugs, links optional', () => {
-    expect(content.projects).toHaveLength(6);
-    expect(new Set(content.projects.map((p) => p.slug)).size).toBe(6);
-    expect(content.projects.filter((p) => p.link)).toHaveLength(3);
+  test('SRS-006 published project slugs survive edits, with new entries and links optional', () => {
+    const published = ['agentic-rag-knowledge-graph', 'refl3ct', 'ae2mes', 'smart-mirror', 'smart-mirror-app', 'piaq'];
+    expect(content.projects.map((p) => p.slug)).toEqual(expect.arrayContaining(published));
+    const next = { ...content.projects[0]!, slug: 'new-project', link: undefined };
+    expect(projectsSchema.parse([...content.projects, next]).at(-1)?.slug).toBe('new-project');
+    expect(projectsSchema.parse([{ ...next, preview: { video: '/media/clip.mp4', poster: '/media/clip.webp' } }])[0]?.preview?.video).toBe('/media/clip.mp4');
   });
 
   test('SRS-007 five skill groups', () => expect(content.skills).toHaveLength(5));

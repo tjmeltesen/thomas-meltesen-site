@@ -18,7 +18,12 @@
       "Custom ingestion schemas and graph indexing recipes that preserve contextual relationships for evidence-backed answers.",
       "Optimized retrieval latency and scaled context assembly for multi-turn AI reasoning."
     ],
-    "accent": "blue"
+    "accent": "blue",
+    "diagram": [
+      { "label": "Wiki pages", "description": "Ingest and index unstructured wiki content." },
+      { "label": "Hybrid retrieval", "description": "Combine Neo4j graph traversal with Chroma DB vector search." },
+      { "label": "Agent context", "description": "Assemble the retrieved evidence for multi-turn reasoning." }
+    ]
   },
   {
     "slug": "refl3ct",
@@ -39,7 +44,12 @@
       "Persistent state management, session auth, and failover connectivity across distributed endpoints.",
       "LLM-assisted workflows for rapid prototyping, static analysis, and automated bug fixes."
     ],
-    "accent": "purple"
+    "accent": "purple",
+    "diagram": [
+      { "label": "Endpoints", "description": "Connect distributed endpoints through WebSockets and REST." },
+      { "label": "State sync", "description": "Share state in real time and persist it across sessions." },
+      { "label": "Recovery", "description": "Use failover logic when an endpoint loses connectivity." }
+    ]
   },
   {
     "slug": "ae2mes",
@@ -59,7 +69,12 @@
       "State-machine scheduling and resource management in a modular, event-driven core.",
       "Agent-driven automated testing and architectural verification."
     ],
-    "accent": "orange"
+    "accent": "orange",
+    "diagram": [
+      { "label": "Events", "description": "Incoming events drive the Lua automation harness." },
+      { "label": "Scheduler", "description": "A state machine schedules work and manages shared resources." },
+      { "label": "Execution graph", "description": "Scheduled work runs through the execution graph." }
+    ]
   },
   {
     "slug": "smart-mirror",
@@ -83,7 +98,12 @@
       "Physical controls on GPIO pins 27, 22, and 17."
     ],
     "link": "https://github.com/AncientMindgoblindees/Smart-Mirror",
-    "accent": "teal"
+    "accent": "teal",
+    "diagram": [
+      { "label": "Photo + item", "description": "Choose a clothing item and take or reuse a photo." },
+      { "label": "Try-on queue", "description": "Cache selected items and queue up to 10 pending jobs." },
+      { "label": "Notification", "description": "Report when generation finishes or fails." }
+    ]
   },
   {
     "slug": "smart-mirror-app",
@@ -101,7 +121,12 @@
       "A single-user mode for the companion experience."
     ],
     "link": "https://github.com/AncientMindgoblindees/Smart-Mirror-App",
-    "accent": "pink"
+    "accent": "pink",
+    "diagram": [
+      { "label": "Companion app", "description": "Open the single-user companion flow." },
+      { "label": "Item management", "description": "Create, read, edit, or remove clothing items." },
+      { "label": "Mirror catalog", "description": "Manage the set of items the mirror works with." }
+    ]
   },
   {
     "slug": "piaq",
@@ -121,6 +146,11 @@
       "Defined the next steps: server routes, sampling rate, AI interpretation, and phone alerts via Twilio."
     ],
     "link": "https://github.com/gseaba/PiAQ",
-    "accent": "green"
+    "accent": "green",
+    "diagram": [
+      { "label": "Mock readings", "description": "Use mock data while the Pi and server routes come together." },
+      { "label": "Frontend", "description": "Pass the readings through the frontend communication layer." },
+      { "label": "Dashboard", "description": "Run the dashboard UI locally with the mock readings." }
+    ]
   }
 ]
