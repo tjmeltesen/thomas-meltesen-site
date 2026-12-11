@@ -62,8 +62,9 @@ Run `npm run dev` to review edits and `npm run build` to validate them.
 
 - **Routes:** `/`, `/projects/[slug]/`, custom `404`. Each has a title, description, Open Graph tags and favicon.
 - **Motion:** hero copy stays stationary. The decorative loop has a pause control and stays still offscreen,
-  in hidden tabs, under reduced motion, or without JavaScript. Project diagrams expand on request.
-  Reveal and navigation effects honor reduced motion. CSS View Transitions enhance supported browsers.
+  in hidden tabs, under reduced motion, or without JavaScript. Project diagrams expand on request,
+  and the Projects heading has a short reveal. Both honor reduced motion. Project links use native
+  navigation with a return anchor for each card.
 - **Security:** strict CSP (`script-src 'self'`, `style-src 'self'`), no inline scripts or styles (checked after
   every build by `scripts/check-dist.mjs`), and everything is self-hosted (system font stack).
 - **Email:** the address is never written into HTML. The "Show email address" button decodes it in the browser.

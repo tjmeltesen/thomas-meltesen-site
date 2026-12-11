@@ -92,9 +92,10 @@ main:focus { outline: none; }
 .monogram { font: 650 .83rem var(--mono); }
 
 .hero-visual { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--hero-panel); overflow: hidden; }
-.hero-stage { position: relative; display: grid; min-height: 282px; aspect-ratio: 1.53; overflow: hidden; }
+.hero-stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; min-height: 282px; aspect-ratio: 1.53; overflow: hidden; }
 .graph {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   place-content: center;
   width: 100%;
@@ -107,11 +108,11 @@ main:focus { outline: none; }
   background-size: 100% 100%, 24px 24px, 24px 24px;
   background-position: center;
   color: var(--hero-ink);
-  font: 550 clamp(.64rem, 1.2vw, .8rem)/1.2 var(--mono);
+  font: 550 clamp(.72rem, 1.2vw, .8rem)/1.2 var(--mono);
 }
-.graph-branches { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; position: relative; }
+.graph-branches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; position: relative; max-width: 100%; }
 .graph-branches::after { content: ""; position: absolute; border: 1px solid #7192ca; border-top: 0; height: 14px; top: 100%; inset-inline: 24%; border-radius: 0 0 8px 8px; }
-.graph-branches span, .graph-core, .graph-output { position: relative; z-index: 1; padding: .65rem clamp(.35rem, 1.45vw, .85rem); text-align: center; border: 1px solid #7192ca; border-radius: 6px; background: #152541; }
+.graph-branches span, .graph-core, .graph-output { position: relative; z-index: 1; padding: .65rem clamp(.35rem, 1.45vw, .85rem); text-align: center; overflow-wrap: anywhere; border: 1px solid #7192ca; border-radius: 6px; background: #152541; }
 .graph-core { background: #dbe9ff; border-color: #dbe9ff; color: #192c55; }
 .graph-output { background: #213560; }
 .graph-connector { width: 1px; height: 24px; background: #7192ca; }
@@ -238,9 +239,6 @@ main:focus { outline: none; }
 
 /* JS opts into reveals only where the content will remain accessible without it. */
 @media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
-  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; animation-timing-function: var(--ease-out); }
-
   .btn, .media-toggle, .more svg, .next-title svg { transition: background-color var(--dur), border-color var(--dur), transform var(--dur) var(--ease-out); }
   .project-link:hover .more svg, .next a:hover .next-title svg { transform: translateX(4px); }
 
@@ -264,7 +262,5 @@ main:focus { outline: none; }
   @supports not (animation-timeline: view()) {
     html.io [data-reveal] { transition: opacity 340ms var(--ease-out), transform 340ms var(--ease-out); }
     html.io [data-reveal].is-pending { opacity: .72; transform: translateY(9px); }
-    html.io [data-reveal][data-delay="1"] { transition-delay: 40ms; }
-    html.io [data-reveal][data-delay="2"] { transition-delay: 80ms; }
   }
 }

@@ -128,6 +128,22 @@ test.describe('navigation and routes', () => {
     expect(await res.text()).toContain('Lost in the graph');
   });
 
+  test('SRS-012 repeated native case-study returns keep their anchors and a single page', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('/');
+    for (const slug of ['smart-mirror', 'piaq', 'agentic-rag-knowledge-graph', 'smart-mirror']) {
+      await page.locator(`#project-${slug} a`).click();
+      await expect(page).toHaveURL(`/projects/${slug}/`);
+      await expect(page.locator('h1')).toHaveCount(1);
+      await page.getByTestId('back-link').click();
+      await expect(page).toHaveURL(`/#project-${slug}`);
+      await expect(page.locator('h1')).toHaveText('Thomas Meltesen');
+      await expect(page.locator('h1')).toHaveCount(1);
+    }
+    expect(errors).toEqual([]);
+  });
+
   test('SRS-013 every route has title, description, OG tags and favicon', async ({ page }) => {
     for (const r of routes) {
       await page.goto(r);
@@ -148,6 +164,32 @@ test('URS-013 no horizontal scroll from 360px to 2560px', async ({ page }) => {
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow, `${r} @ ${width}px`).toBeLessThanOrEqual(0);
     }
+  }
+});
+
+test('URS-013 hero graph stays contained and centered at narrow and tablet widths', async ({ page }) => {
+  await page.goto('/');
+  for (const width of [320, 390, 761, 768, 800]) {
+    await page.setViewportSize({ width, height: 844 });
+    const violations = await page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      const center = (rect: DOMRect) => (rect.left + rect.right) / 2;
+      const panel = box('.hero-visual');
+      const stage = box('.hero-stage');
+      const diagram = box('.graph-branches');
+      const issues: string[] = [];
+      if (stage.left < panel.left || stage.right > panel.right) issues.push('stage extends outside panel');
+      if (Math.abs(center(stage) - center(panel)) > 1) issues.push('stage is off-center');
+      if (Math.abs(center(diagram) - center(panel)) > 1) issues.push('graph is off-center');
+      for (const node of document.querySelectorAll('.graph-branches span, .graph-core, .graph-output')) {
+        const rect = node.getBoundingClientRect();
+        if (rect.left < stage.left || rect.right > stage.right || node.scrollWidth > node.clientWidth) {
+          issues.push(`${node.textContent} clips`);
+        }
+      }
+      return issues;
+    });
+    expect(violations, `${width}px`).toEqual([]);
   }
 });
 
@@ -181,9 +223,10 @@ test.describe('motion', () => {
     await expect(card.locator('a')).toHaveAttribute('href', '/projects/ae2mes/');
   });
 
-  test('SRS-014 reveals are declarative data-reveal attributes driven by the motion module', async ({ page }) => {
+  test('SRS-014 only the Projects section heading opts into scroll reveal', async ({ page }) => {
     await page.goto('/');
-    expect(await page.locator('[data-reveal]').count()).toBeGreaterThan(15);
+    await expect(page.locator('[data-reveal]')).toHaveCount(1);
+    await expect(page.locator('[data-reveal]')).toHaveAttribute('id', 'projects-title');
     await expect(page.locator('html')).toHaveAttribute('data-motion', /css-scroll-timeline|intersection-observer/);
   });
 
@@ -226,11 +269,12 @@ test.describe('motion', () => {
   });
 
   test('SRS-016 IntersectionObserver fallback runs where scroll timelines are unsupported', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 550 });
     await page.goto('/');
     const supported = await page.evaluate(() => CSS.supports('animation-timeline: view()'));
     await expect(page.locator('html')).toHaveAttribute('data-motion', supported ? 'css-scroll-timeline' : 'intersection-observer');
     if (!supported) {
-      const pending = page.locator('#contact [data-reveal]').first();
+      const pending = page.locator('#projects-title');
       await expect(pending).toHaveClass(/is-pending/);
       await pending.scrollIntoViewIfNeeded();
       await expect(pending).not.toHaveClass(/is-pending/);
