@@ -1,7 +1,7 @@
 // SRS-029: dist/_headers carries the ADR-006 security + cache headers, and its CSP equals the <meta> CSP.
 import { readFileSync, existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CSP } from '../../src/lib/security-headers.mjs';
+import { buildAssetPaths, CSP } from '../../src/lib/security-headers.mjs';
 
 const headers = existsSync('dist/_headers') ? readFileSync('dist/_headers', 'utf8') : '';
 const block = (path: string) => {
@@ -24,8 +24,13 @@ describe('SRS-029 dist/_headers', () => {
     expect(CSP).toContain("script-src 'self'");
     expect(CSP).not.toMatch(/sha256-|unsafe-/);
   });
-  it('SRS-029 /_assets/* is immutable and detaches the HTML cache rule', () => {
-    expect(block('/_assets/*')).toEqual(['! Cache-Control', 'Cache-Control: public, max-age=31536000, immutable']);
+  it('SRS-029 only actual fingerprinted files have immutable cache rules', () => {
+    const assets = buildAssetPaths();
+    expect(assets.length).toBeGreaterThan(0);
+    expect(headers.trim().split(/\n\s*\n/).map((rule) => rule.split('\n')[0])).toEqual(['/*', ...assets]);
+    for (const path of assets) {
+      expect(block(path)).toEqual(['! Cache-Control', 'Cache-Control: public, max-age=31536000, immutable']);
+    }
   });
   it("SRS-029 header CSP equals the built <meta> CSP plus frame-ancestors none", () => {
     const html = readFileSync('dist/index.html', 'utf8');
