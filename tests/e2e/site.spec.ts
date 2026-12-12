@@ -194,6 +194,32 @@ test('URS-013 hero graph stays contained and centered at narrow and tablet width
 });
 
 test.describe('motion', () => {
+  test('SRS-014 first hero pulse follows the visible connectors on desktop and mobile', async ({ page }) => {
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/');
+      await expect(page.locator('[data-hero-loop]')).toHaveAttribute('data-playing', '');
+      const result = await page.evaluate(async () => {
+        const signals = [...document.querySelectorAll('.graph-signal')];
+        const animations = signals.map((signal) => signal.getAnimations()[0]);
+        animations.forEach((animation) => animation.pause());
+        await Promise.all(animations.map((animation) => animation.ready));
+
+        return [1200, 3900].map((time) => {
+          animations.forEach((animation) => { animation.currentTime = time; });
+          return signals.filter((signal) => {
+            if (Number(getComputedStyle(signal).opacity) < 0.9) return false;
+            const dot = signal.getBoundingClientRect();
+            const connector = signal.parentElement!.getBoundingClientRect();
+            return dot.top >= connector.top && dot.bottom <= connector.bottom
+              && document.elementFromPoint(dot.x + dot.width / 2, dot.y + dot.height / 2) === signal;
+          }).map((signal) => signals.indexOf(signal));
+        });
+      });
+      expect(result, `${width}px`).toEqual([[0], [1]]);
+    }
+  });
+
   test('SRS-014 hero loop pauses, resumes, and stops offscreen without moving the heading', async ({ page }) => {
     await page.goto('/');
     const loop = page.locator('[data-hero-loop]');
@@ -238,6 +264,7 @@ test.describe('motion', () => {
         if (r === '/') {
           await expect(page.locator('[data-hero-loop]')).not.toHaveAttribute('data-playing');
           await expect(page.locator('[data-loop-toggle]')).toBeHidden();
+          expect(await page.locator('.graph-signal').evaluateAll((signals) => signals.flatMap((signal) => signal.getAnimations()).length)).toBe(0);
         }
         const bad = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-reveal]')]
           .filter((e) => getComputedStyle(e).opacity !== '1' || e.getAnimations().length > 0 || e.classList.contains('is-pending'))

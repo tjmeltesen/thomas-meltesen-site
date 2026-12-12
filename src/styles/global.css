@@ -115,8 +115,8 @@ main:focus { outline: none; }
 .graph-branches span, .graph-core, .graph-output { position: relative; z-index: 1; padding: .65rem clamp(.35rem, 1.45vw, .85rem); text-align: center; overflow-wrap: anywhere; border: 1px solid #7192ca; border-radius: 6px; background: #152541; }
 .graph-core { background: #dbe9ff; border-color: #dbe9ff; color: #192c55; }
 .graph-output { background: #213560; }
-.graph-connector { width: 1px; height: 24px; background: #7192ca; }
-.graph-signal { position: absolute; left: calc(50% - 3px); top: 35%; width: 6px; height: 6px; border-radius: 50%; background: #f3f7ff; box-shadow: 0 0 0 5px rgb(150 190 255 / .22), 0 0 20px #9bc1ff; opacity: 0; }
+.graph-connector { position: relative; width: 1px; height: 24px; background: #7192ca; }
+.graph-signal { position: absolute; left: -2.5px; top: 0; width: 6px; height: 6px; border-radius: 50%; background: #f3f7ff; box-shadow: 0 0 0 5px rgb(150 190 255 / .22), 0 0 20px #9bc1ff; opacity: 0; }
 .hero-video, .hero-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .hero-video { visibility: hidden; }
 .hero-visual[data-video-ready] .hero-video { visibility: visible; }
@@ -243,12 +243,12 @@ main:focus { outline: none; }
   .project-link:hover .more svg, .next a:hover .next-title svg { transform: translateX(4px); }
 
   @keyframes graph-signal {
-    0%, 7%, 67%, 100% { opacity: 0; }
-    16%, 48% { opacity: 1; }
-    0%, 10% { transform: translateY(0); }
-    67%, 100% { transform: translateY(clamp(70px, 11vw, 115px)); }
+    0% { opacity: 0; transform: translateY(0); }
+    3%, 16% { opacity: 1; }
+    20%, 100% { opacity: 0; transform: translateY(18px); }
   }
   .graph-signal { animation: graph-signal 14s linear infinite paused; }
+  .graph-core + .graph-connector .graph-signal { animation-delay: 2.7s; }
   .hero-visual[data-playing] .graph-signal { animation-play-state: running; }
 
   @keyframes preview-in { from { opacity: .65; transform: translateY(-4px); } }
