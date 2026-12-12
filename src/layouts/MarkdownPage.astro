@@ -1,0 +1,17 @@
+---
+import { z } from 'zod';
+import Base from './Base.astro';
+import Nav from '../components/Nav.astro';
+
+const { title, description } = z.object({
+  title: z.string().min(1),
+  description: z.string().min(1),
+}).parse(Astro.props.frontmatter);
+---
+<Base title={`${title} — Thomas Meltesen`} description={description} path={Astro.url.pathname}>
+  <Nav slot="nav" home={false} />
+  <article class="wrap narrow prose">
+    <h1 class="detail-title">{title}</h1>
+    <slot />
+  </article>
+</Base>

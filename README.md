@@ -1,6 +1,6 @@
 # Thomas Meltesen — personal site
 
-A fast, static, Apple-inspired portfolio built with **Astro 5 + TypeScript**, plain modern CSS and a tiny
+A static engineering portfolio built with **Astro 7 + TypeScript**, plain CSS and a small
 vanilla motion module. No UI framework, no backend, no runtime network calls.
 
 ## Run it
@@ -15,18 +15,18 @@ Production build:
 npm run build && npm run preview  # http://localhost:4321
 ```
 
-Requires Node 20+.
+Use Node 24 for the full local build and test toolchain.
 
 ## Edit content
 
-Everything you see lives in typed JSON under `src/data/`, validated with Zod (`src/lib/schemas.ts`).
-A typo in a field name or a bad date **fails the build** (SRS-001).
+Edit the JSON files directly in your editor. Zod validates them during build, including dates,
+unrecognized fields, and duplicate project slugs.
 
 | File | What |
 | --- | --- |
 | `profile.json` | Name, headline, location, bio, photo, monogram |
 | `education.json`, `experience.json` | Resume entries (experience is sorted newest-first in code) |
-| `projects.json` | 6 projects; each also gets a page at `/projects/<slug>/` |
+| `projects.json` | Cards and case studies in display order. Each entry also gets a page at `/projects/<slug>/`. |
 | `skills.json`, `hobbies.json` | Skill groups and hobbies |
 | `contact.json` | Email parts, LinkedIn, GitHub. There is intentionally no phone field. |
 
@@ -34,13 +34,37 @@ A typo in a field name or a bad date **fails the build** (SRS-001).
 `"photo": "thomas.jpg"` in `profile.json`. It's converted to responsive AVIF automatically. Leave it `null`
 to keep the TM monogram.
 
+**Add a project.** Copy an entry in `src/data/projects.json` and choose a unique lowercase, hyphenated
+`slug`. Keep existing slugs when editing published projects. Each optional `diagram` contains three
+stages with a `label` and `description`. Describe the concept with the same facts as the case study.
+
+**Use your own media.** Put short, silent MP4 or WebM clips in `public/media/` and optional still
+posters alongside them. Set `"heroMedia": { "video": "/media/hero.mp4", "poster": "/media/hero.webp" }`
+in `profile.json`, or the same object under `"preview"` on a project. The poster may be AVIF, WebP,
+PNG, or JPEG. Convert animated GIFs to MP4 or WebM so visitors can pause them. Without custom media,
+the hero uses a built-in graph animation and projects can show their concept diagrams.
+
+**Add a standalone page.** Create `src/pages/notes.md` to publish at `/notes/`.
+
+```md
+---
+layout: ../layouts/MarkdownPage.astro
+title: Engineering notes
+description: Notes on engineering projects and experiments.
+---
+
+Write your page here.
+```
+
+Run `npm run dev` to review edits and `npm run build` to validate them.
+
 ## How it works
 
 - **Routes:** `/`, `/projects/[slug]/`, custom `404`. Each has a title, description, Open Graph tags and favicon.
-- **Motion:** all motion is in CSS inside `@media (prefers-reduced-motion: no-preference)`, so reduced motion is
-  the default and needs no script. Scroll reveals use `animation-timeline: view()` behind `@supports`;
-  other browsers get an IntersectionObserver fallback (`src/scripts/motion.ts`). Cross-page fades use
-  CSS View Transitions where supported, with plain navigation everywhere else.
+- **Motion:** hero copy stays stationary. The decorative loop has a pause control and stays still offscreen,
+  in hidden tabs, under reduced motion, or without JavaScript. Project diagrams expand on request,
+  and the Projects heading has a short reveal. Both honor reduced motion. Project links use native
+  navigation with a return anchor for each card.
 - **Security:** strict CSP (`script-src 'self'`, `style-src 'self'`), no inline scripts or styles (checked after
   every build by `scripts/check-dist.mjs`), and everything is self-hosted (system font stack).
 - **Email:** the address is never written into HTML. The "Show email address" button decodes it in the browser.

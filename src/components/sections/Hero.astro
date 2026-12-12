@@ -2,20 +2,41 @@
 import Avatar from '../Avatar.astro';
 import Icon from '../Icon.astro';
 import { profile } from '../../lib/content';
-const [first, ...rest] = profile.name.split(' ');
+const { heroMedia } = profile;
 ---
-  <section id="top" class="hero" aria-labelledby="hero-title">
-    <div class="wrap hero-inner">
-      <Avatar />
-      <p class="eyebrow hero-in">{profile.location}</p>
-      <h1 id="hero-title" class="hero-title hero-in">
-        <span class="line">{first}</span> <span class="line gradient-text">{rest.join(' ')}</span>
-      </h1>
-      <p class="hero-headline hero-in" data-testid="headline">{profile.headline}</p>
-      <div class="hero-cta hero-in">
-        <a class="btn btn-primary" href="#projects">See my work</a>
-        <a class="btn btn-ghost" href="#contact">Get in touch <Icon name="arrow" /></a>
+  <section id="top" class="hero hero-home" aria-labelledby="hero-title">
+    <div class="wrap hero-grid">
+      <div class="hero-inner">
+        <div class="hero-identity">
+          <Avatar />
+          <p class="eyebrow">{profile.location}</p>
+        </div>
+        <h1 id="hero-title" class="hero-title">{profile.name}</h1>
+        <p class="hero-headline" data-testid="headline">{profile.headline}</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="#projects">See my work <Icon name="arrow" /></a>
+          <a class="btn btn-ghost" href="#contact">Get in touch</a>
+        </div>
       </div>
+      <figure class="hero-visual" data-hero-loop>
+        <div class="hero-stage">
+          <div class="graph" aria-hidden="true">
+            <div class="graph-branches">
+              <span>Graph traversal</span>
+              <span>Vector search</span>
+            </div>
+            <span class="graph-connector"><span class="graph-signal"></span></span>
+            <span class="graph-core">Hybrid retrieval</span>
+            <span class="graph-connector"><span class="graph-signal"></span></span>
+            <span class="graph-output">Context assembly</span>
+          </div>
+          {heroMedia?.poster && <img class="hero-poster" src={heroMedia.poster} alt="" decoding="async" />}
+          {heroMedia && <video class="hero-video" data-src={heroMedia.video} muted loop playsinline preload="none" aria-hidden="true"></video>}
+        </div>
+        <figcaption class="hero-caption">
+          <span>{heroMedia ? 'Engineering portfolio' : 'Hybrid retrieval · concept diagram'}</span>
+          <button class="media-toggle" type="button" data-loop-toggle hidden>Play animation</button>
+        </figcaption>
+      </figure>
     </div>
-    <div class="hero-glow" aria-hidden="true"></div>
   </section>

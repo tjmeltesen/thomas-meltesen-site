@@ -8,7 +8,7 @@ const photo = loader ? (await loader()).default : null;
 ---
 <div class="avatar" data-avatar={photo ? 'photo' : 'monogram'}>
   {photo ? (
-    <Image src={photo} alt={`Portrait of ${profile.name}`} widths={[320, 640]} sizes="(min-width: 900px) 320px, 200px" loading="eager" fetchpriority="high" format="avif" />
+    <Image src={photo} alt={`Portrait of ${profile.name}`} widths={[44, 88]} sizes="44px" loading="eager" format="avif" />
   ) : (
     <span class="monogram" role="img" aria-label={`${profile.name} monogram`}>{profile.monogram}</span>
   )}

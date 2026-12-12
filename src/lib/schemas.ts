@@ -3,6 +3,10 @@ import { z } from 'zod';
 /** SRS-001: every content file is validated against these schemas at build time. */
 const ym = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'expected YYYY-MM');
 const url = z.string().url();
+const video = z.string().regex(/^\/(?:[\w-]+\/)*[\w.-]+\.(?:mp4|webm)$/i);
+const poster = z.string().regex(/^\/(?:[\w-]+\/)*[\w.-]+\.(?:avif|webp|png|jpe?g)$/i);
+const mediaSchema = z.object({ video, poster: poster.optional() }).strict();
+const diagramStage = z.object({ label: z.string().min(1), description: z.string().min(1) }).strict();
 
 export const profileSchema = z
   .object({
@@ -14,6 +18,7 @@ export const profileSchema = z
     /** Path relative to src/assets, or null to show the monogram (SRS-003). */
     photo: z.string().nullable(),
     monogram: z.string().min(1).max(3),
+    heroMedia: mediaSchema.optional(),
   })
   .strict();
 
@@ -54,9 +59,14 @@ export const projectSchema = z
     outcomes: z.array(z.string()).min(1),
     link: url.optional(),
     accent: z.enum(['blue', 'purple', 'teal', 'orange', 'pink', 'green']),
+    preview: mediaSchema.optional(),
+    diagram: z.tuple([diagramStage, diagramStage, diagramStage]).optional(),
   })
   .strict();
-export const projectsSchema = z.array(projectSchema).length(6);
+export const projectsSchema = z.array(projectSchema).min(1).refine(
+  (projects) => new Set(projects.map((project) => project.slug)).size === projects.length,
+  'Project slugs must be unique',
+);
 
 export const skillsSchema = z.array(
   z.object({ group: z.string(), items: z.array(z.string()).min(1) }).strict(),

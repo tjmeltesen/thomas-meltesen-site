@@ -3,7 +3,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { existsSync, readFileSync } from 'node:fs';
 
 const EMAIL = ['tjmeltesen', 'gmail.com'].join('@');
-const slugs = ['agentic-rag-knowledge-graph', 'refl3ct', 'ae2mes', 'smart-mirror', 'smart-mirror-app', 'piaq'];
+const projects = JSON.parse(readFileSync('src/data/projects.json', 'utf8')) as { slug: string; title: string }[];
+const slugs = projects.map(({ slug }) => slug);
 const routes = ['/', ...slugs.map((s) => `/projects/${s}/`), '/does-not-exist'];
 
 test.describe('sections', () => {
@@ -27,10 +28,11 @@ test.describe('sections', () => {
     expect(ends).toEqual(['2026-08', '2025-08', '2023-08']);
   });
 
-  test('SRS-006 projects show 6 cards with title, summary and tags', async ({ page }) => {
+  test('SRS-006 projects show a card per data entry with title, summary and tags', async ({ page }) => {
     await page.goto('/');
     const cards = page.getByTestId('project-card');
-    await expect(cards).toHaveCount(6);
+    await expect(cards).toHaveCount(projects.length);
+    await expect(cards.locator('h3')).toHaveText(projects.map(({ title }) => title));
     for (const c of await cards.all()) {
       await expect(c.locator('h3')).not.toBeEmpty();
       expect(await c.locator('.chips li').count()).toBeGreaterThan(0);
@@ -81,6 +83,8 @@ test.describe('email reveal', () => {
 
     test('SRS-024 SRS-015 AC-1 with JS disabled, every revealed element starts visible before any scrolling', async ({ page }) => {
       await page.goto('/');
+      await expect(page.locator('[data-hero-loop]')).not.toHaveAttribute('data-playing');
+      await expect(page.locator('[data-loop-toggle]')).toBeHidden();
       const bad = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-reveal]')]
         .filter((e) => getComputedStyle(e).opacity !== '1' || e.getAnimations().length > 0)
         .map((e) => e.className));
@@ -124,6 +128,22 @@ test.describe('navigation and routes', () => {
     expect(await res.text()).toContain('Lost in the graph');
   });
 
+  test('SRS-012 repeated native case-study returns keep their anchors and a single page', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('/');
+    for (const slug of ['smart-mirror', 'piaq', 'agentic-rag-knowledge-graph', 'smart-mirror']) {
+      await page.locator(`#project-${slug} a`).click();
+      await expect(page).toHaveURL(`/projects/${slug}/`);
+      await expect(page.locator('h1')).toHaveCount(1);
+      await page.getByTestId('back-link').click();
+      await expect(page).toHaveURL(`/#project-${slug}`);
+      await expect(page.locator('h1')).toHaveText('Thomas Meltesen');
+      await expect(page.locator('h1')).toHaveCount(1);
+    }
+    expect(errors).toEqual([]);
+  });
+
   test('SRS-013 every route has title, description, OG tags and favicon', async ({ page }) => {
     for (const r of routes) {
       await page.goto(r);
@@ -147,10 +167,92 @@ test('URS-013 no horizontal scroll from 360px to 2560px', async ({ page }) => {
   }
 });
 
+test('URS-013 hero graph stays contained and centered at narrow and tablet widths', async ({ page }) => {
+  await page.goto('/');
+  for (const width of [320, 390, 761, 768, 800]) {
+    await page.setViewportSize({ width, height: 844 });
+    const violations = await page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      const center = (rect: DOMRect) => (rect.left + rect.right) / 2;
+      const panel = box('.hero-visual');
+      const stage = box('.hero-stage');
+      const diagram = box('.graph-branches');
+      const issues: string[] = [];
+      if (stage.left < panel.left || stage.right > panel.right) issues.push('stage extends outside panel');
+      if (Math.abs(center(stage) - center(panel)) > 1) issues.push('stage is off-center');
+      if (Math.abs(center(diagram) - center(panel)) > 1) issues.push('graph is off-center');
+      for (const node of document.querySelectorAll('.graph-branches span, .graph-core, .graph-output')) {
+        const rect = node.getBoundingClientRect();
+        if (rect.left < stage.left || rect.right > stage.right || node.scrollWidth > node.clientWidth) {
+          issues.push(`${node.textContent} clips`);
+        }
+      }
+      return issues;
+    });
+    expect(violations, `${width}px`).toEqual([]);
+  }
+});
+
 test.describe('motion', () => {
-  test('SRS-014 reveals are declarative data-reveal attributes driven by the motion module', async ({ page }) => {
+  test('SRS-014 first hero pulse follows the visible connectors on desktop and mobile', async ({ page }) => {
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/');
+      await expect(page.locator('[data-hero-loop]')).toHaveAttribute('data-playing', '');
+      const result = await page.evaluate(async () => {
+        const signals = [...document.querySelectorAll('.graph-signal')];
+        const animations = signals.map((signal) => signal.getAnimations()[0]);
+        animations.forEach((animation) => animation.pause());
+        await Promise.all(animations.map((animation) => animation.ready));
+
+        return [1200, 3900].map((time) => {
+          animations.forEach((animation) => { animation.currentTime = time; });
+          return signals.filter((signal) => {
+            if (Number(getComputedStyle(signal).opacity) < 0.9) return false;
+            const dot = signal.getBoundingClientRect();
+            const connector = signal.parentElement!.getBoundingClientRect();
+            return dot.top >= connector.top && dot.bottom <= connector.bottom
+              && document.elementFromPoint(dot.x + dot.width / 2, dot.y + dot.height / 2) === signal;
+          }).map((signal) => signals.indexOf(signal));
+        });
+      });
+      expect(result, `${width}px`).toEqual([[0], [1]]);
+    }
+  });
+
+  test('SRS-014 hero loop pauses, resumes, and stops offscreen without moving the heading', async ({ page }) => {
     await page.goto('/');
-    expect(await page.locator('[data-reveal]').count()).toBeGreaterThan(15);
+    const loop = page.locator('[data-hero-loop]');
+    await expect(loop).toHaveAttribute('data-playing', '');
+    const heading = page.locator('#hero-title');
+    const before = await heading.boundingBox();
+    await page.getByRole('button', { name: 'Pause animation' }).press('Space');
+    await expect(loop).not.toHaveAttribute('data-playing');
+    const play = page.getByRole('button', { name: 'Play animation' });
+    await expect(play).toBeFocused();
+    await play.press('Enter');
+    await expect(loop).toHaveAttribute('data-playing', '');
+    expect(await heading.boundingBox()).toEqual(before);
+    await page.locator('#contact').scrollIntoViewIfNeeded();
+    await expect(loop).not.toHaveAttribute('data-playing');
+  });
+
+  test('SRS-012 project preview uses native disclosure and leaves the case study link available', async ({ page }) => {
+    await page.goto('/');
+    const card = page.locator('#project-ae2mes');
+    const preview = card.getByText('Preview flow', { exact: false });
+    await preview.press('Enter');
+    await expect(preview).toBeFocused();
+    await expect(card.getByText('A state machine schedules work and manages shared resources.')).toBeVisible();
+    await preview.press('Space');
+    await expect(card.getByText('A state machine schedules work and manages shared resources.')).toBeHidden();
+    await expect(card.locator('a')).toHaveAttribute('href', '/projects/ae2mes/');
+  });
+
+  test('SRS-014 only the Projects section heading opts into scroll reveal', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('[data-reveal]')).toHaveCount(1);
+    await expect(page.locator('[data-reveal]')).toHaveAttribute('id', 'projects-title');
     await expect(page.locator('html')).toHaveAttribute('data-motion', /css-scroll-timeline|intersection-observer/);
   });
 
@@ -159,6 +261,11 @@ test.describe('motion', () => {
     test('SRS-015 AC-1 with reduce, every revealed element starts fully visible with no animation', async ({ page }) => {
       for (const r of ['/', '/projects/refl3ct/']) {
         await page.goto(r);
+        if (r === '/') {
+          await expect(page.locator('[data-hero-loop]')).not.toHaveAttribute('data-playing');
+          await expect(page.locator('[data-loop-toggle]')).toBeHidden();
+          expect(await page.locator('.graph-signal').evaluateAll((signals) => signals.flatMap((signal) => signal.getAnimations()).length)).toBe(0);
+        }
         const bad = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-reveal]')]
           .filter((e) => getComputedStyle(e).opacity !== '1' || e.getAnimations().length > 0 || e.classList.contains('is-pending'))
           .map((e) => e.className));
@@ -189,11 +296,12 @@ test.describe('motion', () => {
   });
 
   test('SRS-016 IntersectionObserver fallback runs where scroll timelines are unsupported', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 550 });
     await page.goto('/');
     const supported = await page.evaluate(() => CSS.supports('animation-timeline: view()'));
     await expect(page.locator('html')).toHaveAttribute('data-motion', supported ? 'css-scroll-timeline' : 'intersection-observer');
     if (!supported) {
-      const pending = page.locator('#contact [data-reveal]').first();
+      const pending = page.locator('#projects-title');
       await expect(pending).toHaveClass(/is-pending/);
       await pending.scrollIntoViewIfNeeded();
       await expect(pending).not.toHaveClass(/is-pending/);
