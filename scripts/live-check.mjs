@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import { waitForDeploy } from './live-wait.mjs';
 import { hasNoindex } from './seo-policy.mjs';
-import { SECURITY_HEADERS, HTML_CACHE, ASSET_CACHE, ASSETS_DIR } from '../src/lib/security-headers.mjs';
+import { SECURITY_HEADERS, HTML_CACHE, ASSET_CACHE, ASSETS_DIR, buildAssetPaths } from '../src/lib/security-headers.mjs';
 
 const base = process.argv.slice(2).find((a) => !a.startsWith('--'))?.replace(/\/$/, '');
 if (!base) { console.error('usage: npm run live-check -- <url>'); process.exit(2); }
@@ -36,9 +36,19 @@ for (const p of pages) {
   const local = readFileSync(`dist${p}index.html`);
   check(sha(body) === sha(local), `${p} served HTML sha256 ${sha(body).slice(0, 12)} == dist ${sha(local).slice(0, 12)}`);
 }
-const asset = readdirSync(`dist/${ASSETS_DIR}`).find((f) => f.endsWith('.css') || f.endsWith('.js'));
-const ar = await fetch(`${base}/${ASSETS_DIR}/${asset}`);
-check(ar.ok && ar.headers.get('Cache-Control') === ASSET_CACHE, `/${ASSETS_DIR}/${asset} Cache-Control = ${JSON.stringify(ar.headers.get('Cache-Control'))}`);
+const assetResponse = (path, response) =>
+  `${path} HTTP ${response.status} Cache-Control=${JSON.stringify(response.headers.get('Cache-Control'))} CF-Cache-Status=${JSON.stringify(response.headers.get('CF-Cache-Status'))}`;
+for (const path of buildAssetPaths()) {
+  const response = await fetch(base + path);
+  check(response.ok && response.headers.get('Cache-Control') === ASSET_CACHE, assetResponse(path, response));
+  const remoteHash = sha(Buffer.from(await response.arrayBuffer()));
+  const localHash = sha(readFileSync(`dist${path}`));
+  check(remoteHash === localHash, `${path} served sha256 ${remoteHash.slice(0, 12)} == dist ${localHash.slice(0, 12)}`);
+}
+const missingPath = `/${ASSETS_DIR}/__live-check-missing__.js`;
+const missing = await fetch(base + missingPath);
+check(missing.status === 404 && missing.headers.get('Cache-Control') === HTML_CACHE, assetResponse(missingPath, missing));
+await missing.body?.cancel();
 
 const origin = new URL(base).origin;
 const browser = await chromium.launch();
